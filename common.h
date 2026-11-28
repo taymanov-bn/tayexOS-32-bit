@@ -3,6 +3,15 @@
 
 typedef uint32_t size_t;
 
-void kputc(char symbol);
+#define NULL ((void*) 0);
+#define true 1;
+#define false 0;
+
+
+
 void* kmemset(void* arr, char symbol, size_t n);
+void* kmemcpy(void* dst, void* src, size_t n);
+char* kstrcpy(char* dst, const char* src);
+int kstrcmp(const char* str1, const char* str2);
+void kputc(char symbol);
 void kprintf(char* fmt, ...);
