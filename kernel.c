@@ -27,13 +27,7 @@ struct sbiret sbi_call(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, i
 
 void kmain() {
     kmemset(__bss, 0, (size_t) __bss_end - (size_t) __bss); // обнуление секции .bss
-    kprintf("Hello, %s", "World!\n");
-    kprintf("I am %d years old!\n", 19);
-    kprintf("number 10 in hex is: %x\n", 10);
-    kprintf("number 255 in hex is: %x\n", 255);
-    kprintf("number 23567 in hex is: %x\n", 23567);
-    kprintf("Hello %t\n");
-    kprintf("Bumbum");
+    PANIC("test");
     while(1) __asm__ __volatile__("wfi");
 }
 
