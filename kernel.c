@@ -4,7 +4,7 @@
 typedef uint32_t size_t;
 
 
-extern char __bss[], __bss_end[], __stack_top[];
+extern char __bss[], __bss_end[], __stack_top[], __free_ram[], __free_ram_end[];
 
 struct sbiret sbi_call(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5, int32_t fid, int32_t eid) {
 
@@ -30,6 +30,17 @@ void handler_trap(struct trap_frame* rg) {
     uint32_t stval = READ_CSR(stval); // Доп инфа об исключении
     uint32_t error_addr = READ_CSR(sepc);
     PANIC("trap scause: %x stval: %x sepc: %x", scause, stval, error_addr);
+}
+
+paddr_t allocate_pages(uint32_t n) {
+    static paddr_t curr_page = (paddr_t) __free_ram;
+    paddr_t page = curr_page;
+    curr_page += n * PAGE_SIZE;
+
+    if (curr_page > (paddr_t)__free_ram_end) PANIC("Out of memory");
+
+    kmemset((void*)page, 0, n * PAGE_SIZE);
+    return page;
 }
 
 
@@ -111,6 +122,47 @@ void kernel_entry() {
     );
 }
 
+__attribute__((naked))
+void switch_context(uint32_t* prev_sp, uint32_t* next_sp) {
+    __asm__ __volatile__ (
+        "addi sp, sp, -4 * 13\n"
+        "sw ra, 4* 0(sp)\n"
+        "sw s0, 4* 1(sp)\n"
+        "sw s1, 4* 2(sp)\n"
+        "sw s2, 4* 3(sp)\n"
+        "sw s3, 4* 4(sp)\n"
+        "sw s4, 4* 5(sp)\n"
+        "sw s5, 4* 6(sp)\n"
+        "sw s6, 4* 7(sp)\n"
+        "sw s7, 4* 8(sp)\n"
+        "sw s8, 4* 9(sp)\n"
+        "sw s9, 4* 10(sp)\n"
+        "sw s10, 4* 11(sp)\n"
+        "sw s11, 4* 12(sp)\n"
+
+        "sw sp, (a0)\n"
+        "lw sp, (a1)\n"
+
+        "lw ra, 4* 0(sp)\n"
+        "lw s0, 4* 1(sp)\n"
+        "lw s1, 4* 2(sp)\n"
+        "lw s2, 4* 3(sp)\n"
+        "lw s3, 4* 4(sp)\n"
+        "lw s4, 4* 5(sp)\n"
+        "lw s5, 4* 6(sp)\n"
+        "lw s6, 4* 7(sp)\n"
+        "lw s7, 4* 8(sp)\n"
+        "lw s8, 4* 9(sp)\n"
+        "lw s9, 4* 10(sp)\n"
+        "lw s10, 4* 11(sp)\n"
+        "lw s11, 4* 12(sp)\n"
+        "addi sp, sp, 4 * 13\n"
+        "ret\n"
+    );
+}
+
+struct process* create_proc(struct process);
+
 
 __attribute__((section(".text.boot")))
 __attribute__((naked))
@@ -126,7 +178,9 @@ void boot() {
 void kmain() {
     kmemset(__bss, 0, (size_t) __bss_end - (size_t) __bss); // обнуление секции .bss
     WRITE_CSR(stvec, (uint32_t) kernel_entry);
-    __asm__ __volatile__("unimp");
+    paddr_t a1 = allocate_pages(2);
+    paddr_t a2 = allocate_pages(1);
+    kprintf("1: %x | 2: %x", a1, a2);
     while(1) __asm__ __volatile__("wfi");
 
 }
