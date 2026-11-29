@@ -5,22 +5,80 @@ void kputc(char symbol) {
     sbi_call(symbol, 0, 0, 0, 0, 0, 0, 1);
 }
 
-void* kmemset(void* arr, char c, size_t n) {
-    uint8_t* pointer = (uint8_t *)arr;
+void* kmemset(void* dst, char c, size_t n) {
+    uint8_t* d8 = (uint8_t *)dst;
+    uint8_t c8 = (uint8_t)c;
 
-    while(n--) *pointer++ = c;
-    return arr;
+    while (n > 0 && ((uintptr_t)d8 & 3) != 0) {
+        *d8++ = c8;
+        n--;
+    }
+
+    if (n >= 4) {
+        uint32_t* d32 = (uint32_t *)d8;
+        uint32_t c32 = c8  | (c8 << 8) | (c8 << 16) | (c8 << 24);
+
+        while (n >= 16) {
+            d32[0] = c32;
+            d32[1] = c32;
+            d32[2] = c32;
+            d32[3] = c32;
+            d32 += 4;
+            n -= 16;
+        }
+
+        while (n >= 4) {
+            *d32++ = c32;
+            n -= 4;
+        }
+
+        d8 = (uint8_t *)d32;
+    }
+
+    while (n > 0) {
+        *d8++ = c8;
+        n--;
+    }
+    return dst;
+
 }
 
-void* kmemcpy(void* dst, void* src, size_t n) {
-    if (n < 0) {
-        return NULL;
+void* kmemcpy(void* restrict dst, const void* restrict src, size_t n) {
+    uint8_t* d8 = (uint8_t *)dst;
+    const uint8_t* s8 = (const uint8_t *)src;
+
+    while (n > 0 && ((uintptr_t)d8 & 3 ) != 0) {
+        *d8++ = *s8++;
+        n--;
     }
-    uint8_t* d = (uint8_t *) dst;
-    uint8_t* s = (uint8_t *) src;
-    while(n--) {
-        *d++ = *s++;
+
+    if (((uintptr_t)s8 & 3) == 0) {
+        uint32_t* d32 = (uint32_t *) d8;
+        const uint32_t* s32 = (const uint32_t *) s8;
+
+        while (n >= 16) {
+            d32[0] = s32[0];
+            d32[1] = s32[1];
+            d32[2] = s32[2];
+            d32[3] = s32[3];
+            d32 += 4;
+            s32 += 4;
+            n -= 16;
+        }
+
+        while (n >= 4) {
+            *d32++ = *s32++;
+            n -= 4;
+        }
+
+        d8 = (uint8_t *) d32;
+        s8 = (const uint8_t *) s32;
     }
+
+    while (n > 0) {
+        *d8++ = *s8++;
+        n--;
+    } 
 
     return dst;
 }
