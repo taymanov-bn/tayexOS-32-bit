@@ -80,3 +80,8 @@ void handler_trap(struct trap_frame* rg);
 void switch_context(uint32_t* prev_sp, uint32_t* next_sp);
 void boot();
 void kmain();
+
+// Таненбаум: 
+// mutex  принудительно поток в сон 
+// POSIX:
+// mutex - отслеживает владение

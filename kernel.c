@@ -5,6 +5,7 @@ typedef uint32_t size_t;
 
 
 extern char __bss[], __bss_end[], __stack_top[], __free_ram[], __free_ram_end[];
+struct process procs[PROCS_MAX];
 
 struct sbiret sbi_call(int32_t arg0, int32_t arg1, int32_t arg2, int32_t arg3, int32_t arg4, int32_t arg5, int32_t fid, int32_t eid) {
 
@@ -41,6 +42,39 @@ paddr_t allocate_pages(uint32_t n) {
 
     kmemset((void*)page, 0, n * PAGE_SIZE);
     return page;
+}
+
+struct process* create_proc(uint32_t pc) {
+    struct process* proc = NULL;
+    uint32_t i = 0;
+    for (i = 0; i < PROCS_MAX; i++) {
+        if (procs[i].state == PROC_UNUSED) {
+            proc = &procs[i];
+            break;
+        } 
+    }
+
+    if (!proc) PANIC("procs are full");
+
+    uint32_t* sp = (uint32_t *) &proc->stack[sizeof(proc->stack)]; // stack[8192] уже попадаем в чужую память
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = pc;
+
+    proc->pid = i+1;
+    proc->state = PROC_RUNNABLE;
+    proc->sp = (uint32_t)sp;
+    return proc;
 }
 
 
@@ -161,7 +195,6 @@ void switch_context(uint32_t* prev_sp, uint32_t* next_sp) {
     );
 }
 
-struct process* create_proc(struct process);
 
 
 __attribute__((section(".text.boot")))
