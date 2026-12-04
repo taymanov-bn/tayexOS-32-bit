@@ -4,9 +4,9 @@
 typedef uint32_t size_t;
 
 
-#define NULL ((void*) 0);
-#define true 1;
-#define false 0;
+#define NULL ((void*) 0)
+#define true 1
+#define false 0
 #define PAGE_SIZE 4096
 
 void* kmemset(void* arr, char symbol, size_t n);

@@ -107,8 +107,8 @@ int kstrcmp(const char* str1, const char* str2) {
 } 
 
 void kprintf(char* fmt, ...) {
-    __builtin_va_list vargs;
-    __builtin_va_start(vargs, fmt);
+    __builtin_va_list va_list;
+    __builtin_va_start(va_list, fmt);
 
     while(*fmt) {
         if (*fmt == '%') {
@@ -127,7 +127,7 @@ void kprintf(char* fmt, ...) {
 
                 /* -- string -- */
                 case 's': {
-                    uint8_t* symbol = __builtin_va_arg(vargs, uint8_t*);
+                    uint8_t* symbol = __builtin_va_arg(va_list, uint8_t*);
                     while(*symbol) {
                         kputc(*symbol);
                         symbol++;
@@ -137,7 +137,7 @@ void kprintf(char* fmt, ...) {
 
                 /* -- integer -- */
                 case 'd': {
-                    int32_t value = __builtin_va_arg(vargs, int32_t);
+                    int32_t value = __builtin_va_arg(va_list, int32_t);
                     if (value < 0) {
                         kputc('-');
                         value = -value;
@@ -158,7 +158,7 @@ void kprintf(char* fmt, ...) {
                /* -- hex -- */
 
                 case 'x': {
-                    uint32_t hex_value = __builtin_va_arg(vargs, uint32_t);
+                    uint32_t hex_value = __builtin_va_arg(va_list, uint32_t);
                     uint8_t hex_format[] = "0123456789ABCDEF";
                     kputc('0');
                     kputc('x');
@@ -176,5 +176,5 @@ void kprintf(char* fmt, ...) {
         fmt++;
     }
 end:
-    __builtin_va_end(vargs);
+    __builtin_va_end(va_list);
 }

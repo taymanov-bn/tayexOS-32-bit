@@ -68,7 +68,7 @@ struct sbiret {
 
 
 struct process {
-    uint32_t pid;
+    int32_t pid;
     uint32_t state;
     vaddr_t sp;
     uint8_t stack[8192];
